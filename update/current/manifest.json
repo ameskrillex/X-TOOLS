@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "product": "CasualTool",
-  "version": "3.5.368",
-  "packagePath": "versions/3.5.368/",
+  "version": "3.5.371",
+  "packagePath": "versions/3.5.371/",
   "script": {
     "file": "X-TOOL.lua",
-    "bytes": 3465810,
-    "sha256": "9cb6c77c21d125996de8296fcf7844a249587d738bee65357e19d1353a5b2d97"
+    "bytes": 3474242,
+    "sha256": "77c0a8aa0d7a251e52d393481777b535d22765e2a2f65697b1f38ae7a5e0cbe8"
   },
   "assets": {
     "id": "ec87fe07bd548832192317c0952849f3b65b9922dc367e005f95aa50a867b352",
