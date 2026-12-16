@@ -29,7 +29,7 @@ function M.chat(api,root,text)
   accent=({0x59DFFF,0xFFAB51,0x62E9AB,0xFF6086,0xAA91FF})[theme]or accent
  end
  for line in tostring(text):gmatch('[^\r\n]+')do
-  local prefix=string.format('{%06X}[X-TOOLS] {F0EDF8}',accent)
+  local prefix=string.format('{%06X}[X-T] {F0EDF8}',accent)
   local row=''
   for word in M.cp1251(line):gmatch('%S+')do
    if #row+#word+1>85 and row~=''then api.sampAddChatMessage(prefix..row,-1);row=''end

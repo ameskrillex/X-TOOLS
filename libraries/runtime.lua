@@ -81,7 +81,7 @@ end
 
 function Runtime:welcome()
     local u8=self.api.require('encoding').UTF8
-    self.api.print('[X-Tools] Loaded and ready. /xt')
+    self.api.print('[X-T] Loaded and ready. /xt')
     if self.transferNotice then self:message(self.transferNotice)end
     if self.preferences.recoveryNotice then self:message(self.preferences.recoveryNotice);self.preferences.recoveryNotice=nil end
     for _,line in ipairs({
@@ -111,14 +111,14 @@ function Runtime:chat(text,color)
 end
 
 function Runtime:message(text)
-    self.api.print('[X-Tools] ' .. text)
+    self.api.print('[X-T] ' .. text)
     if self.api.sampAddChatMessage and self.api.isSampAvailable() then
         local u8 = self.api.require('encoding').UTF8
         local readable=tostring(text):gsub('→','>'):gsub('←','<')
         if self.preferences then readable=self.preferences:mask(readable) end
         for line in readable:gmatch('[^\r\n]+')do
-            local ok,encoded=pcall(u8.decode,u8,'[X-Tools] '..line)
-            if not ok then encoded=u8:decode('[X-Tools] Подробности сообщения — в moonloader.log.') end
+            local ok,encoded=pcall(u8.decode,u8,'[X-T] '..line)
+            if not ok then encoded=u8:decode('[X-T] Подробности сообщения — в moonloader.log.') end
             self:chat(encoded, -1)
         end
     end
@@ -126,7 +126,7 @@ end
 
 function Runtime:setPowered(value)
     value=value==true
-    if value and not self.access:canUseTools() then self:message('Скрипт предназначен для администраторов Advance RP. Войдите в аккаунт администратора.');return end
+    if value and not self.access:canUseTools() then self:message('Войдите в аккаунт администратора Advance RP для доступа к X-Tools.');return end
     if self.powered==value then return end
     if not value then
         if self.placement then self:finishPlacement()end
@@ -572,7 +572,7 @@ end
 function Runtime:traceInput()
     self.inputTraceUntil=self.api.getGameTimer()+30000
     self.inputTraceFields={}
-    self:message('Диагностика ввода включена на 30 секунд. Закройте чат, откройте нужное окно и нажмите на текстовое поле.')
+    self:message('Проверка ввода на 30 с. Закройте чат и нажмите на поле в нужном окне.')
     self.api.lua_thread.create(function()
         for i=1,30 do
             self.api.wait(1000)
@@ -745,10 +745,21 @@ function Runtime:reconcilePointerFocus()
     end
 end
 
+-- Optional flags belong to the instance. Avoid __index on absent fields.
+local function readChatVisibility(flag)
+    return flag.v==true
+end
+local function chatFlagVisible(flag)
+    if not flag then return false end
+    local ok,visible=pcall(readChatVisibility,flag)
+    return ok and visible
+end
 function Runtime:chatWindowOpen()
-    local active=(_G.show_main_window and _G.show_main_window.v)==true
-        or (self.overlayVisible and self.overlayVisible.v)==true or self.chatUiActive==true
-    return active and not self.stopped and not self.reloading and not self.api.isPauseMenuActive()
+    if rawget(self,'stopped') or rawget(self,'reloading') then return false end
+    local active=rawget(self,'chatUiActive')==true
+        or chatFlagVisible(rawget(_G,'show_main_window'))
+        or chatFlagVisible(rawget(self,'overlayVisible'))
+    return active and not self.api.isPauseMenuActive()
 end
 
 function Runtime:guardInterfaceChat()
@@ -1791,7 +1802,7 @@ function Runtime:open(page)
     end
     local minimum=self:service('permissions.lua').pages[page]
     if minimum and not self.access:require(minimum,function(reason)self:message(reason)end) then return end
-    if not self.access:canUseTools() then self:message('Скрипт предназначен для администраторов Advance RP. Войдите в аккаунт администратора.');return end
+    if not self.access:canUseTools() then self:message('Войдите в аккаунт администратора Advance RP для доступа к X-Tools.');return end
     if self.keys.cancelCapture then self.keys:cancelCapture() end
     local standaloneLookup=page=='lookup' or page=='lego'
     local openingOverlay=standaloneLookup

@@ -1494,9 +1494,9 @@ function M.format(text,palette)
     local stripped=text
     repeat local before=stripped;stripped=stripped:gsub('^%s*{%x%x%x%x%x%x}','');if before==stripped then break end until false
     stripped=stripped:gsub('^%s+','')
-    if stripped:sub(1,9):lower()~='[x-tools]' then return text end
-    local body=stripped:sub(10):gsub('^%s*:%s*',''):gsub('^%s+','')
-    body=body:gsub(' +Нажмите ','\nНажмите '):gsub(' +нажмите ','\nНажмите ')
+    if stripped:sub(1,5):lower()~='[x-t]' then return text end
+    local body=stripped:sub(6):gsub('^%s*:%s*',''):gsub('^%s+','')
+
     local plain=fold(body:gsub('{%x+}',''))
     local color='D8D1EB'
     if plain:find('не удалось',1,true) or plain:find('ошибка',1,true) or plain:find('недоступ',1,true) then color='FF8093'
@@ -1521,17 +1521,17 @@ function M.format(text,palette)
         result[#result+1]=segment(body:sub(cursor,first-1));result[#result+1]=body:sub(first,last)
         active=hex;cursor=last+1
     end
-    return '{'..accent..'}[X-TOOLS] {'..muted..'}| {'..color..'}'..table.concat(result)
+    return '{'..accent..'}[X-T] {'..muted..'}| {'..color..'}'..table.concat(result)
 end
 -- Input is CP1251: one visible character occupies one byte. Bound both
 -- visible length and the wire string including SA-MP color markup.
 function M.lines(text,palette)
     local accent=palette and string.format('%06X',palette.accent)or 'B995FF'
     local muted=palette and string.format('%06X',palette.muted)or '817594' 
-    if not text:gsub('{%x%x%x%x%x%x}',''):match('^%[X%-TOOLS%]') then return {text} end
-    local _,tagEnd=text:find('%[X%-TOOLS%]')
+    if not text:gsub('{%x%x%x%x%x%x}',''):match('^%[X%-T%]') then return {text} end
+    local _,tagEnd=text:find('%[X%-T%]')
     local body=text:sub(tagEnd+1):gsub('^%s*{%x%x%x%x%x%x}%s*|%s*',''):gsub('^%s*|%s*',''):gsub('^%s+','')
-    local prefix='{'..accent..'}[X-TOOLS] {'..muted..'}| '
+    local prefix='{'..accent..'}[X-T] {'..muted..'}| '
     local result,active={},'D8D1EB'
     local function visible(value)return #value:gsub('{%x%x%x%x%x%x}','') end
     local function render(words,first,last)
@@ -3533,7 +3533,7 @@ Help.sections = {
         {'/iplog ник_или_номер_аккаунта','Запросить историю входов аккаунта.','С 5 уровня.'},
         {'/cget ник_или_номер_аккаунта','Запустить полную проверку аккаунта.'},
         {'/cas ID','Запустить полную проверку игрока онлайн.'},
-        {'/reg ID','Запросить регистрационные данные игрока онлайн.','С 3 уровня. Открывается отдельное окно регистрации без общего окна проверки игрока.'},
+        {'/reg ID_или_ник','Запросить регистрационные данные по ID или нику, в том числе офлайн по нику.','С 3 уровня. Открывается отдельное окно регистрации без общего окна проверки игрока.'},
         {'/offreg ник_или_номер_аккаунта','Запросить регистрационные данные аккаунта независимо от онлайна.',''},
         {'/cip IP','Запросить сведения об указанном IPv4-адресе.'},
         {'/clip IP','Запросить связанные с IPv4-адресом аккаунты.'},
@@ -3683,7 +3683,7 @@ local examples={
     ['/banlast дни причина']='/banlast 3 Причина по правилам сервера',
     ['/jaillast минуты причина']='/jaillast 60 Причина по правилам сервера',
     ['/mutelast минуты причина']='/mutelast 30 Причина по правилам сервера',
-    ['/cget ник_или_номер_аккаунта']='/cget Player_Name', ['/cas ID']='/cas 42', ['/reg ID']='/reg 42',
+    ['/cget ник_или_номер_аккаунта']='/cget Player_Name', ['/cas ID']='/cas 42', ['/reg ID_или_ник']='/reg 42',
     ['/offreg ник_или_номер_аккаунта']='/offreg Player_Name',
     ['/cip IP']='/cip 192.0.2.1', ['/clip IP']='/clip 192.0.2.1',
     ['/namestore ник_или_ID']='/namestore Player_Name', ['/ilog ID']='/ilog 42', ['/iskill ID']='/iskill 42',
@@ -4890,7 +4890,7 @@ local sync_online_ids = nil
 local ensure_default_admins = nil
 
 local function message(text)
-    sampAddChatMessage(utf8_to_cp1251("{D9A657}[X-Tools] {E8E8E8}" .. tostring(text or "")), -1)
+    sampAddChatMessage(utf8_to_cp1251("{D9A657}[X-T] {E8E8E8}" .. tostring(text or "")), -1)
 end
 
 local function trim(value)
@@ -9873,7 +9873,7 @@ local function save_command_editor()
 	end
 
 	set_group_text_to_ui(command_editor.group_key, join_command_lines(rows, command_editor.group_key))
-    message("Список изменён. Нажмите «Сохранить» в настройках, чтобы применить изменения.", "settings")
+    message("Список изменён. Нажмите «Сохранить» в настройках.", "settings")
 	close_command_editor()
 end
 
@@ -11179,7 +11179,7 @@ local function validate_pending_request(request)
 	end
 
 	if should_block_admin_target(request) then
-		cancel_pending("Команда отклонена: игрок находится в защищённом списке администраторов или лидеров.", "Команда отклонена: игрок находится в защищённом списке администраторов или лидеров.")
+		cancel_pending("Команда отклонена. Игрок в списке защищённых администраторов или лидеров.", "Команда отклонена. Игрок в списке защищённых администраторов или лидеров.")
 		return false
 	end
 
@@ -11247,7 +11247,7 @@ local function capture_request(request)
 	if not integration.access:can(3) then return end
 	if should_block_admin_target(request) then
 		debug_message(string.format("Блок команды: цель %s есть в списке администраторов.", request.target_name or "-"), true)
-		message("Команда отклонена: игрок находится в защищённом списке администраторов или лидеров.", true)
+		message("Команда отклонена. Игрок в списке защищённых администраторов или лидеров.", true)
 		append_log(string.format("Команда от %s[%d] отклонена: цель %s есть в списке администраторов.", request.admin_name, request.admin_id, request.target_name or "-"))
 		append_request_log("REJECTED", request, "цель есть в списке администраторов/лидеров", nil)
 		return
@@ -13343,7 +13343,7 @@ PATHS.LAST_CAPTURE_STATE_FILE = storage:path('data', 'capture/last_capture_state
 PATHS.DISCORD_DEBUG_LOG = storage:path('logs', 'capture/discord_debug.log', {OLD_CAPTURE_DIR .. 'discord_debug.log'})
 PATHS.CAPTURE_IGNORE_NICKS_FILE = storage:path('data', 'capture/ignored_nicks.txt', {OLD_CAPTURE_DIR .. 'pe4enitos.txt'})
 
-COLORS.SCRIPT_TAG = "[X-Tools]"
+COLORS.SCRIPT_TAG = "[X-T]"
 COLORS.CHAT_COLOR = 0xFFFFFFFF
 COLORS.WHITE      = "{FFFFFF}"
 COLORS.ACCENT     = "{6FA8FF}"
@@ -13622,7 +13622,7 @@ STREAK_MESSAGES.map = {
 
 local function chat(text, color)
     text = tostring(text or "")
-    if not text:find("[X-Tools]", 1, true) then text = COLORS.ACCENT .. "[X-Tools] " .. COLORS.WHITE .. text end
+    if not text:find("[X-T]", 1, true) then text = COLORS.ACCENT .. "[X-T] " .. COLORS.WHITE .. text end
     sampAddChatMessage(utf8_to_cp1251(text), color or COLORS.CHAT_COLOR)
 end
 
@@ -14787,7 +14787,7 @@ function APP.patchCustomNametagRel32Call(callAddr, newTargetAddr)
     if APP.ffi.C.VirtualProtect(APP.ffi.cast("void*", callAddr), 5, CONST.CUSTOM_NAMETAGS_PAGE_EXECUTE_READWRITE, oldProtect) == 0 then return false end
     APP.ffi.cast("int32_t*", callAddr + 1)[0] = newTargetAddr - (callAddr + 5)
     if APP.ffi.C.VirtualProtect(APP.ffi.cast("void*", callAddr), 5, oldProtect[0], oldProtect) == 0 then
-        print("[X-Tools] Cannot restore native page protection")
+        print("[X-T] Cannot restore native page protection")
     end
     return true
 end
@@ -14853,7 +14853,7 @@ function APP.removeCustomNametagRenderHook()
     if APP.ffi.C.VirtualProtect(APP.ffi.cast("void*", state.renderNickCallAddr), 5, CONST.CUSTOM_NAMETAGS_PAGE_EXECUTE_READWRITE, oldProtect) == 0 then return false end
     APP.ffi.cast("int32_t*", state.renderNickCallAddr + 1)[0] = state.renderNickOriginalRel
     if APP.ffi.C.VirtualProtect(APP.ffi.cast("void*", state.renderNickCallAddr), 5, oldProtect[0], oldProtect) == 0 then
-        print("[X-Tools] Cannot restore native page protection")
+        print("[X-T] Cannot restore native page protection")
     end
     end
     if APP.ffi.C.FlushInstructionCache(APP.ffi.C.GetCurrentProcess(), APP.ffi.cast("void*",state.renderNickCallAddr),5)==0 then
@@ -14883,7 +14883,7 @@ function APP.installCustomNametagHealthBarPatch()
     if APP.ffi.C.VirtualProtect(APP.ffi.cast("void*", state.drawHealthBarAddr), 1, CONST.CUSTOM_NAMETAGS_PAGE_EXECUTE_READWRITE, oldProtect) == 0 then return false end
     APP.ffi.cast("uint8_t*", state.drawHealthBarAddr)[0] = 0xC3
     if APP.ffi.C.VirtualProtect(APP.ffi.cast("void*", state.drawHealthBarAddr), 1, oldProtect[0], oldProtect) == 0 then
-        print("[X-Tools] Cannot restore native page protection")
+        print("[X-T] Cannot restore native page protection")
     end
 
     state.drawHealthBarPatchInstalled = true
@@ -14902,7 +14902,7 @@ function APP.removeCustomNametagHealthBarPatch()
     if APP.ffi.C.VirtualProtect(APP.ffi.cast("void*", state.drawHealthBarAddr), 1, CONST.CUSTOM_NAMETAGS_PAGE_EXECUTE_READWRITE, oldProtect) == 0 then return false end
     APP.ffi.cast("uint8_t*", state.drawHealthBarAddr)[0] = state.drawHealthBarOriginalByte
     if APP.ffi.C.VirtualProtect(APP.ffi.cast("void*", state.drawHealthBarAddr), 1, oldProtect[0], oldProtect) == 0 then
-        print("[X-Tools] Cannot restore native page protection")
+        print("[X-T] Cannot restore native page protection")
     end
     end
     if APP.ffi.C.FlushInstructionCache(APP.ffi.C.GetCurrentProcess(),APP.ffi.cast("void*",state.drawHealthBarAddr),1)==0 then return false end
@@ -15177,7 +15177,7 @@ function APP.setCustomNametagsState(enabled, silent)
         APP.removeCustomNametagHealthBarPatch()
         if APP.removeCustomNametagRenderHook()==false then
             -- VirtualAlloc memory survives Lua unload; Windows reclaims it at process exit.
-            print("[X-Tools] Nametag hook could not be restored; native stub retained until game exit")
+            print("[X-T] Nametag hook could not be restored; native stub retained until game exit")
         end
         APP.restoreCustomNametagSettings()
         if state.font ~= nil then
@@ -16396,7 +16396,7 @@ local function sendPreparedGangStatsToDiscord(title, extraLines, sourceLabel)
 
     if os.clock() < (tonumber(DATA.onlineSendGuardUntil) or 0) then
         if boolValue(BOOLS.localFeedBool, CFG.main.local_chat_feed ~= false) then
-            chatInfo("Отчёт об онлайне уже готовится или был отправлен недавно. Повторите через несколько секунд.")
+            chatInfo("Отчёт готовится или уже отправлен. Повторите через несколько секунд.")
         end
         return false
     end
@@ -17034,11 +17034,11 @@ local function loadRecoveryArtifactsOnStart()
 
         if age <= CONST.MAX_RECOVERY_AGE_SECONDS then
             restoreCaptureFromData(DATA.recoveryFileInfo)
-            chat(COLORS.GOLD .. "Обнаружен незавершённый капт после сбоя. " .. COLORS.WHITE .. "Состояние восстановлено автоматически.")
+            chat(COLORS.GOLD .. "Капт восстановлен " .. COLORS.WHITE .. "после сбоя.")
             chat(COLORS.WHITE .. "Фрагов: " .. tostring(STATE.capture.total) .. " | Наказаний: " .. tostring(#STATE.capture.punishes))
         else
             chat(COLORS.RED .. "Найдено старое сохранение капта (" .. getRecoveryAgeText(DATA.recoveryFileInfo.start_at) .. ").")
-            chat(COLORS.WHITE .. "Автовосстановление пропущено. Команды: " .. COLORS.ACCENT .. "/captresume " .. COLORS.WHITE .. "| " .. COLORS.ACCENT .. "/captdrop " .. COLORS.WHITE .. "| " .. COLORS.ACCENT .. "/captstatus")
+            chat("Капт не восстановлен. /captresume /captdrop /captstatus")
         end
     end
 
@@ -18971,7 +18971,7 @@ local function sameAccountName(a, b)
     a, b = clean(a), clean(b)
     return a ~= '' and b ~= '' and a:lower() == b:lower()
 end
-local function say(s) sampAddChatMessage(u8:decode('{F4C542}[X-Tools]{FFFFFF} ' .. s), -1) end
+local function say(s) sampAddChatMessage(u8:decode('{F4C542}[X-T]{FFFFFF} ' .. s), -1) end
 local function syncAccess()
     local revision = integration.access:revision()
     if revision ~= accessRevision then
@@ -19579,14 +19579,14 @@ function events.onServerMessage(color,text)
   local key=completed.winner..':'..completed.points
   if key~=lastReviewKey or getGameTimer()-lastReviewAt>=600000 then
    lastReviewKey,lastReviewAt=key,getGameTimer()
-   if review then integration.message('Предыдущие подготовленные отчёты сохранены в очереди. Собирается новый итог Квадрата.')end
+   if review then integration.message('Предыдущие отчёты в очереди. Собираю новый итог Квадрата.')end
    square:cancel()
    review={winner=completed.winner,points=completed.points,urls={results=cfg.main.squareWebhook,damage=cfg.main.damageWebhook,warnings=cfg.main.warningWebhook}}
    if cfg.main.warningReport~=false and cfg.main.warningWebhook~=''then hold('warnings',telemetryModel.warningPayloads(telemetry.warnings))end
    telemetry.warnings={}
    telemetry:finish(completed);square:message(u8(text))
    if cfg.main.squareWebhook~=''or cfg.main.damageWebhook~=''or cfg.main.warningWebhook~=''then
-    integration.message('Квадрат завершён. Подтвердите отправку отчётов: Семьи → Discord. До подтверждения данные не отправляются.')
+    integration.message('Квадрат завершён. Подтвердите отправку отчётов в «Семьи → Discord».')
    else review=nil end
   end
  end
@@ -19941,7 +19941,7 @@ local preferences = storage:loadIni({features={enabled=false}}, CONFIG)
 encoding.default = "CP1251"
 local u8 = encoding.UTF8
 
-local PREFIX = "{F4C542}[X-Tools]{FFFFFF} "
+local PREFIX = "{F4C542}[X-T]{FFFFFF} "
 
 local GANG_BY_COLOR = {
     [-3407617] = "BALLAS",
@@ -20273,7 +20273,7 @@ u8 = encoding.UTF8
 local TELEPORT_DELAY_MS = 1000
 local MAX_PLAYER_ID = 999
 local BRAND_HEX = 'FF6666'
-local BRAND_PREFIX = string.format('{%s}[X-Tools]{FFFFFF}: ', BRAND_HEX)
+local BRAND_PREFIX = string.format('{%s}[X-T]{FFFFFF}: ', BRAND_HEX)
 local LOAD_PREFIX = BRAND_PREFIX
 
 local queue_token = 0
@@ -20703,7 +20703,7 @@ local function saveSettings()
 
     local f = io.open(CONFIG_PATH, "w")
     if not f then
-        msg("{B4A2FF}[X-Tools]{FFFFFF} Не удалось сохранить настройки входов и выходов. Проверьте доступ к X-TOOL/settings.")
+        msg("{B4A2FF}[X-T]{FFFFFF} Не удалось сохранить настройки входов и выходов. Проверьте доступ к X-TOOL/settings.")
         return
     end
 
@@ -21731,7 +21731,7 @@ function utf8_to_cp1251(str)
     return u8:decode(tostring(str or ""))
 end
 
-local SCRIPT_TAG = "[X-Tools]"
+local SCRIPT_TAG = "[X-T]"
 local QUERY_DELAY = 0.30
 local QUERY_TIMEOUT = 4.2
 local OFFST_QUERY_TIMEOUT = 6.8
@@ -25261,15 +25261,15 @@ function build_admin_chat_lines(current)
     end
 
     return {
-        ("[XTOOLS] Ник: %s | Акк: %s | LVL: %s | Фракция: %s"):format(
+        ("[X-T] Ник: %s | Акк: %s | LVL: %s | Фракция: %s"):format(
             nick,
             account,
             level,
             shorten_text(organization, 36)
         ),
-        ("[XTOOLS] Регистрация: %s | %s"):format(reg_ip ~= "" and reg_ip or "-", reg_geo),
-        ("[XTOOLS] Последний вход: %s | %s"):format(last_ip ~= "" and last_ip or "-", last_geo),
-        ("[XTOOLS] Провайдер: %s | Дистанция: %s | %s"):format(
+        ("[X-T] Регистрация: %s | %s"):format(reg_ip ~= "" and reg_ip or "-", reg_geo),
+        ("[X-T] Последний вход: %s | %s"):format(last_ip ~= "" and last_ip or "-", last_geo),
+        ("[X-T] Провайдер: %s | Дистанция: %s | %s"):format(
             provider_text,
             geo_distance and format_distance_km(geo_distance) or "-",
             result_text
@@ -26452,21 +26452,17 @@ local function register_commands()
     end)
 
     register("reg", function(params)
-        local target = cp1251_to_utf8(params or "")
-        local clean_target = trim(strip_color_tags(target))
-        if clean_target == "" then
-            chat("Использование: /reg <ID игрока>", 0xE0C36A)
+        local target = trim(strip_color_tags(cp1251_to_utf8(params or "")))
+        if target == "" or target:find("%s") then
+            chat("Использование: /reg <ID или Nick_Name>", 0xE0C36A)
             return
         end
-
-        local player_id = tonumber(clean_target)
-        if player_id == nil then
-            chat("/reg работает только по числовому ID игрока.", 0xE0C36A)
+        if not target:match("^%d+$") then
+            request_registration_lookup(target)
             return
         end
-
-        player_id = math.floor(player_id)
-        if not sampIsPlayerConnected(player_id) then
+        local player_id = tonumber(target)
+        if player_id > 1003 or not sampIsPlayerConnected(player_id) then
             chat(("Игрок с ID %d сейчас не в игре."):format(player_id), 0xE57373)
             return
         end
@@ -29178,7 +29174,7 @@ local storage = integration.storage
 encoding.default = 'CP1251'
 u8 = encoding.UTF8
 
-local PREFIX = '{B4A2FF}[X-Tools]{FFFFFF} '
+local PREFIX = '{B4A2FF}[X-T]{FFFFFF} '
 
 local fonts = {}
 local bold_fonts = {}
@@ -31805,7 +31801,7 @@ local function start()
     local data,err=loadQueue()
     if not data then message(err); return end
     state.data=data
-    if data.invalid>0 then message('Исправьте строки с ошибками: '..data.invalid..'. Нужны команды с / длиной до 144 байт.'); return end
+    if data.invalid>0 then message('Ошибок в очереди: '..data.invalid..'. Команды начинаются с /, до 144 байт.'); return end
     if #data.items==0 then message('В файле нет команд без отметки результата.'); return end
     state.running=true; state.generation=state.generation+1
     state.accessRevision=integration.access:revision()
@@ -32169,7 +32165,7 @@ function events.onSendCommand(raw)
                     local parts,err=integration.prepareChatCommand(encoded)
                     if not parts then integration.message(err);return false end
                     for _,part in ipairs(parts)do
-                        if #part>144 then integration.message('Команда длиннее 144 байт. Для /ans включите разбиение длинных сообщений; другие команды сократите.');return false end
+                        if #part>144 then integration.message('Лимит 144 байта. Сократите команду или включите разбиение для /ans.');return false end
                         commands[#commands+1]=part
                     end
                 end
@@ -32287,7 +32283,7 @@ local pending=nil;local recent={}
 local function expire()
  if pending and getGameTimer()>=pending.expires then
   local old=pending;pending=nil
-  integration.message('Запрос устарел: время на переход в слежку за '..tostring(u8(old.nick))..'['..old.id..'] истекло.')
+  integration.message('Запрос на слежку за '..tostring(u8(old.nick))..'['..old.id..'] истёк.')
  end
 end
 integration.keys:register('report_assist','Репорт: помочь игроку',{key=81,second=69})
@@ -32309,7 +32305,7 @@ function events.onServerMessage(color,text)
  recent={[key]=now}
  pending={id=suspect,nick=sampGetPlayerNickname(suspect),expires=now+cfg.main.responseSeconds*1000}
  integration.message('Игрок '..tostring(u8(sampGetPlayerNickname(reporter)))..'['..reporter..'] просит о помощи: '..question..'.')
- integration.message('Нажмите '..integration.keys:name('report_assist')..', чтобы зайти в слежку за '..tostring(u8(pending.nick))..'['..suspect..'].')
+ integration.message('Нажми '..integration.keys:name('report_assist')..', чтобы следить за '..tostring(u8(pending.nick))..'['..suspect..'].')
 end
 integration.update=function()
  -- Poll even without a report so releasing a chord clears its edge state.
@@ -32677,7 +32673,7 @@ local function arm_warn(target)
     if not integration.access:can(3) then follow=nil;return end
     follow={id=target.id,nick=target.nick,expires=now()+FOLLOW_TIMEOUT}
     if config.main.warn_hotkey and config.main.notify_chat then
-        notify('Зафиксирован возможный сбив аптечки: '..label(follow)..'. '..integration.keys:name('medkit_warn')..' — отправить /warn после проверки. Доступно 10 секунд.')
+        notify('Сбив аптечки? '..label(follow)..'. '..integration.keys:name('medkit_warn')..' — /warn после проверки (10 с).')
     end
     warn_latch=integration.keys:down('medkit_warn')
 end
@@ -32712,7 +32708,7 @@ local function flag(id,reason)
     last_suspect=record
     if config.main.notify_chat then
         notify('Проверка аптечек: '..label(record)..' — возможный сбив анимации ('..reason..').')
-        if config.main.spectate_hotkey then notify(integration.keys:name('medkit_follow')..' — перейти к проверке этого игрока в слежке.') end
+        if config.main.spectate_hotkey then notify(integration.keys:name('medkit_follow')..' — начать слежку за игроком.') end
     end
 end
 function events.onPlayerChatBubble(id,color,distance,duration,message)
@@ -33456,7 +33452,7 @@ end
 integration.update=function()watch();build();updateNative();diagnostics()end
 sampRegisterChatCommand('atwall',function()
     startTrace()
-    integration.message('Диагностика границы включена на 15 секунд. Включите нужный вид границы и поверните камеру. Состояние запишется в moonloader.log.')
+    integration.message('Диагностика на 15 с. Включите границу и поверните камеру. Лог — moonloader.log.')
 end)
 integration.onD3DDeviceLost=function()
     lost=true
@@ -34330,7 +34326,7 @@ function M.new(api,storage,notify,version,timer)
         end
         local seconds=args=='' and 30 or tonumber(args)
         if not seconds or seconds~=math.floor(seconds)or seconds<10 or seconds>120 then
-            notify('/xtfps — замер 30 сек.; /xtfps 60 — 60 сек.; /xtfps stop — сохранить. Допустимо 10–120 сек.');return
+            notify('/xtfps [10–120 с] — замер (обычно 30 с). /xtfps stop — сохранить.');return
         end
         self:start(seconds,modules)
     end
@@ -35134,7 +35130,7 @@ end
 
 function Runtime:welcome()
     local u8=self.api.require('encoding').UTF8
-    self.api.print('[X-Tools] Loaded and ready. /xt')
+    self.api.print('[X-T] Loaded and ready. /xt')
     if self.transferNotice then self:message(self.transferNotice)end
     if self.preferences.recoveryNotice then self:message(self.preferences.recoveryNotice);self.preferences.recoveryNotice=nil end
     for _,line in ipairs({
@@ -35164,14 +35160,14 @@ function Runtime:chat(text,color)
 end
 
 function Runtime:message(text)
-    self.api.print('[X-Tools] ' .. text)
+    self.api.print('[X-T] ' .. text)
     if self.api.sampAddChatMessage and self.api.isSampAvailable() then
         local u8 = self.api.require('encoding').UTF8
         local readable=tostring(text):gsub('→','>'):gsub('←','<')
         if self.preferences then readable=self.preferences:mask(readable) end
         for line in readable:gmatch('[^\r\n]+')do
-            local ok,encoded=pcall(u8.decode,u8,'[X-Tools] '..line)
-            if not ok then encoded=u8:decode('[X-Tools] Подробности сообщения — в moonloader.log.') end
+            local ok,encoded=pcall(u8.decode,u8,'[X-T] '..line)
+            if not ok then encoded=u8:decode('[X-T] Подробности сообщения — в moonloader.log.') end
             self:chat(encoded, -1)
         end
     end
@@ -35179,7 +35175,7 @@ end
 
 function Runtime:setPowered(value)
     value=value==true
-    if value and not self.access:canUseTools() then self:message('Скрипт предназначен для администраторов Advance RP. Войдите в аккаунт администратора.');return end
+    if value and not self.access:canUseTools() then self:message('Войдите в аккаунт администратора Advance RP для доступа к X-Tools.');return end
     if self.powered==value then return end
     if not value then
         if self.placement then self:finishPlacement()end
@@ -35626,7 +35622,7 @@ end
 function Runtime:traceInput()
     self.inputTraceUntil=self.api.getGameTimer()+30000
     self.inputTraceFields={}
-    self:message('Диагностика ввода включена на 30 секунд. Закройте чат, откройте нужное окно и нажмите на текстовое поле.')
+    self:message('Проверка ввода на 30 с. Закройте чат и нажмите на поле в нужном окне.')
     self.api.lua_thread.create(function()
         for i=1,30 do
             self.api.wait(1000)
@@ -36865,7 +36861,7 @@ function Runtime:open(page)
     end
     local minimum=self:service('permissions.lua').pages[page]
     if minimum and not self.access:require(minimum,function(reason)self:message(reason)end) then return end
-    if not self.access:canUseTools() then self:message('Скрипт предназначен для администраторов Advance RP. Войдите в аккаунт администратора.');return end
+    if not self.access:canUseTools() then self:message('Войдите в аккаунт администратора Advance RP для доступа к X-Tools.');return end
     if self.keys.cancelCapture then self.keys:cancelCapture() end
     local standaloneLookup=page=='lookup' or page=='lego'
     local openingOverlay=standaloneLookup
@@ -40193,7 +40189,7 @@ function Updates:update()
         if rawget(self.api,'message') then self.api.message('Устанавливаем найденное обновление X-Tools '..self.pending.version..'. Настройки сохранятся.') end
         return self:install()
     end
-    if rawget(self.api,'message') then self.api.message('Проверяем обновления X-Tools. Новая версия будет установлена автоматически; настройки сохранятся.') end
+    if rawget(self.api,'message') then self.api.message('Проверяю и устанавливаю обновление. Настройки сохранятся.') end
     return self:check(true,true)
 end
 function Updates:start()
@@ -40382,7 +40378,7 @@ function M.chat(api,root,text)
   accent=({0x59DFFF,0xFFAB51,0x62E9AB,0xFF6086,0xAA91FF})[theme]or accent
  end
  for line in tostring(text):gmatch('[^\r\n]+')do
-  local prefix=string.format('{%06X}[X-TOOLS] {F0EDF8}',accent)
+  local prefix=string.format('{%06X}[X-T] {F0EDF8}',accent)
   local row=''
   for word in M.cp1251(line):gmatch('%S+')do
    if #row+#word+1>85 and row~=''then api.sampAddChatMessage(prefix..row,-1);row=''end
@@ -42581,7 +42577,7 @@ function loadCoreDependencies()
     end)
     if not loaded then
         print("[X-Tools dependencies] "..tostring(err))
-        integrationRuntime:message("Не удалось загрузить обязательную библиотеку. Проверьте установку X-Tools; подробности — в moonloader.log.")
+        integrationRuntime:message("Не загружена обязательная библиотека. Подробности в moonloader.log.")
         return false
     end
 
@@ -42594,7 +42590,7 @@ function loadCoreDependencies()
     if not networkLoaded then
         lanes = nil
         print("[X-Tools HTTP dependencies] "..tostring(networkError))
-        integrationRuntime:message("Веб-функции форума и проверки IP недоступны: не загружены requests или lanes. Подробности — в moonloader.log.")
+        integrationRuntime:message("Форум и IP недоступны без requests или lanes. См. moonloader.log.")
     end
     return true
 end
@@ -42654,7 +42650,7 @@ function main()
         end
         local ready=pcall(loadCredentialDependencies)
         if not ready then
-            integrationRuntime:message('Автовход недоступен: не загружены библиотеки шифрования. Введите пароль вручную.');return
+            integrationRuntime:message('Нет библиотек шифрования для автовхода. Введите пароль вручную.');return
         end
         local envelope=tostring(config.password or '')
         local cipher=envelope:sub(65)
@@ -43864,7 +43860,7 @@ function main()
 end
 
 function message(messageText)
-    integrationRuntime:chat(messageText and ('[X-Tools] '..messageText) or '[X-Tools]', -1)
+    integrationRuntime:chat(messageText and ('[X-T] '..messageText) or '[X-T]', -1)
 end
 
 function menu()
@@ -46458,7 +46454,7 @@ function imguiOnDrawFrame()
 									sampTextdrawSetStyle(420, 5)
 									sampTextdrawSetModelRotationZoomVehColor(420, previewSkinId, 0, 0, 0, 0.9, 1, 1)
 								else
-									message(cp1251("Предпросмотр доступен только для стандартных скинов GTA. Для выдачи используйте «Применить»."))
+									message(cp1251("Просмотр только для скинов GTA. Для выдачи нажмите «Применить»."))
 								end
 							else
 								message(cp1251("Введите ID скина."))
@@ -47438,7 +47434,7 @@ function main()
             local ok,err=pcall(bootstrap.prepare,_G,root,packs,function(bytes)return hash(bytes,wait)end,function(text) print('[X-Tools SETUP] '..text);messages.chat(_G,root,text) end)
             if ok then break end
             print('[X-Tools SETUP ERROR] '..tostring(err))
-            if isSampAvailable() then messages.chat(_G,root,'Запуск X-Tools остановлен. '..messages.reason(err));messages.chat(_G,root,'Введите /xtsetup, чтобы повторить подготовку. После сбоя или вылета перезапустите игру.')end
+            if isSampAvailable() then messages.chat(_G,root,'Запуск X-Tools остановлен. '..messages.reason(err));messages.chat(_G,root,'Повтор установки — /xtsetup. После вылета перезапустите игру.')end
         end
         wait(100)
     end
