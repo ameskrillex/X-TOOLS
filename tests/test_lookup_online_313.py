@@ -35,7 +35,7 @@ class OnlineAccounts(unittest.TestCase):
   ''')
  def test_all_account_tables_use_green_id_without_changing_action_target(self):
   self.lua.execute('''
-   View={};function get_account_offst_lookup()end
+   View={accountPages={}};function get_account_offst_lookup()end
    function get_account_ban_lookup()return {is_banned=true,days_left='3',admin='Admin',reason='reason'}end
    function View.rowActions(account)actionTarget=account;return {}end
    function View.openPreview(kind,account)selected=account end

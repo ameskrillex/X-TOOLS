@@ -62,7 +62,10 @@ function Preferences:validate()
         -- Zero means initial placement/size; the workspace clamps to the actual screen.
         p[name]=math.max(0,math.min(32768,math.floor(finite(p[name],0))))
     end
-    for _,name in ipairs({'commandLayout','streamer','ghetto','families','roadFollowup','legoReplace','antiBH','blockF1F4','matrixJump','backFlip','cjMovement','fishEye','spectateChatN','invisibleOnStart','invisibleChatN'}) do p[name]=boolean(p[name],false) end
+    for _,name in ipairs({'commandLayout','streamer','ghetto','families','roadFollowup','legoReplace','antiBH','matrixJump','backFlip','cjMovement','fishEye','spectateChatN','invisibleOnStart','invisibleChatN'}) do p[name]=boolean(p[name],false) end
+    local legacyBlock=boolean(p.blockF1F4,false)
+    for _,key in ipairs({'blockF1','blockF4','blockF5','blockF7'}) do p[key]=boolean(p[key],legacyBlock) end
+    p.blockF1F4=nil
     for _,name in ipairs({'killidsKiller','killidsVictim'}) do p[name]=boolean(p[name],true) end
     if p.medkitMode~='ghetto' and p.medkitMode~='families' then p.medkitMode='none' end
     return p

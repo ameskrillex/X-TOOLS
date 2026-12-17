@@ -552,6 +552,10 @@ local function is_afk_exit_suppressed()
     return os.clock() < (state.afk_suppress_until or 0)
 end
 
+function integration.canFinishUnban()
+    return SETTINGS.enabled and not is_user_afk_protected() and not is_afk_exit_suppressed()
+end
+
 -- Capture Alt+Tab even when the game loop stops running in the background.
 function integration.onWindowMessage(msg, value)
     if msg == 0x8 or (msg == 0x1C and value == 0) then
@@ -1252,6 +1256,9 @@ end
 
 local function send_outgoing_command_internal(command_text, source, response_context, switch_context, stack_term_context, ban_requester)
 	if not integration.access:require(2, function(reason) message(reason, true) end) or not integration.commandAllowed(command_text) then return false end
+    if source=='auto-confirm' and response_context and response_context.kind=='/unban' and integration.sendUnban then
+        return integration.sendUnban(command_text,response_context.admin_name)
+    end
 	state.bypass_outgoing_hook = state.bypass_outgoing_hook + 1
 
 	local ok, err

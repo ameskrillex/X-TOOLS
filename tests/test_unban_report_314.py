@@ -45,6 +45,37 @@ class UnbanReport(unittest.TestCase):
   self.lua.execute("start();info();r:observe('onServerMessage',0,'Такого игрока нет в базе данных.');r:update();assert(#sent==2 and r.pending==nil)")
  def test_disconnect_and_unrelated_dialog(self):
   self.lua.execute("start();assert(r:observe('onShowDialog',1,0,'Other_Player','','','Дней до конца бана: 3')==nil);r:observe('onConnectionLost');r:update();assert(#sent==1)")
+ def test_auto_unban_both_results(self):
+  self.lua.execute("""
+   local function auto(nick)
+    assert(r:enqueue('/unban '..nick,'Violetta_Berry'))
+    r:update()
+   end
+   auto('Miron_Soloviev')
+   r:observe('onServerMessage',0,'Этот игрок не забанен')
+   r:update();r:update()
+   assert(#sent==2 and sent[2]=='/a Violetta, аккаунт Miron_Soloviev не забанен.')
+   sent={}
+   auto('Miron_SoIoviev')
+   r:observe('onShowDialog',1,0,'Miron_SoIoviev','','','Дата бана: 10.12.2026 Дней до конца бана: 17')
+   r:update()
+   assert(sent[2]=='/unban Miron_SoIoviev')
+   r:observe('onServerMessage',0,'[A] Local_Admin[0] разбанил игрока Miron_Soloviev (аккаунт 1482230)')
+   r:update();assert(#sent==2)
+   local line='[A] Local_Admin[0] разбанил игрока {0099ff}Miron_SoIoviev {99cc00}(аккаунт 1482230)'
+   r:observe('onServerMessage',0,line);r:observe('onServerMessage',0,line)
+   r:update();assert(sent[3]=='/a Violetta, аккаунт Miron_SoIoviev разблокирован.')
+   now=2;r:update();r:update()
+   assert(#sent==4 and sent[4]=='/a Мной разблокирован аккаунт Miron_SoIoviev. Бан: 10.12.2026; оставалось 17 дн.')
+   sent={};rt.preferences.data.main.unbanReport=false
+   auto('Other_Player');assert(sent[1]=='/unban Other_Player')
+   r:observe('onServerMessage',0,'Этот игрок не забанен.')
+   r:update();assert(sent[2]=='/a Violetta, аккаунт Other_Player не забанен.')
+   sent={};rt.preferences.data.main.unbanReport=true
+   auto('Some_Player')
+   r:observe('onServerMessage',0,'Игрок с таким ником (или номером аккаунта) не найден в банлисте')
+   r:update();assert(sent[2]=='/a Violetta, аккаунт Some_Player не забанен.')
+  """)
  def test_confirmation_timeout(self):
   self.lua.execute("start();info();now=9;r:update();assert(r.pending==nil and #sent==2)")
  def test_script_compiles_and_manual_hook_only(self):

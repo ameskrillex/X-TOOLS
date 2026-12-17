@@ -33,6 +33,10 @@ function M.reply(context,text,now,localName)
     end
     local target=clean(context.target_name)
     if target=='' then return end
+    if kind=='/unban' and (text:match('^Этот игрок не забанен[%.!]*$')
+        or text:match('^Игрок с таким ником %(или номером аккаунта%) не найден в банлисте[%.!]*$')) then
+        return admin..', аккаунт '..target..' не забанен.'
+    end
     local named
     if kind=='/unban' then
         named=text:match('^Аккаунт ([%w_%.]+) разблокирован[%.!]*$')

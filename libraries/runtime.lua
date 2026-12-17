@@ -1685,6 +1685,32 @@ function Runtime:drawSystemSettings()
     self.updates:draw(g,self)
 end
 
+function Runtime:closeOnEscape(msg,key,flags)
+    if msg==8 or msg==28 and key==0 then self.escapeHeld=nil;return false end
+    if key~=27 or (msg~=256 and msg~=257 and msg~=260 and msg~=261) then return false end
+    local down=msg==256 or msg==260
+    if not self.escapeHeld then
+        if not down or self.placement or self.editingAllHud or self.api.sampIsChatInputActive()
+            or self.api.sampIsDialogActive() or (flags and math.floor(flags/1073741824)%2==1) then return false end
+        local overlay=self.overlayVisible and self.overlayVisible.v
+        local lookup=self.modules.lookup
+        local handled=lookup and lookup.bridge and lookup.bridge.closeCard and self.powered~=false
+            and self:call(lookup,lookup.bridge.closeCard,overlay and self.overlay=='lookup')
+        if not handled then
+            if overlay then
+                self.overlayVisible.v=false
+                local m=self.modules[self.overlay]
+                if m and m.bridge then self:call(m,m.bridge.onWindowClosed) end
+            elseif _G.show_main_window and _G.show_main_window.v then
+                _G.show_main_window.v=false
+            else return false end
+        end
+        self.escapeHeld=true
+    elseif not down then self.escapeHeld=nil end
+    if self.api.consumeWindowMessage then self.api.consumeWindowMessage(true,false) end
+    return true
+end
+
 function Runtime:nativeCallback(name, ...)
     if name=='onD3DDeviceReset' then self:service('art.lua').refreshAll() end
     if self.stopped then return end
@@ -1710,8 +1736,9 @@ function Runtime:nativeCallback(name, ...)
             return
         end
     end
+    if name=='onWindowMessage' and self:closeOnEscape(...)then return end
     if name=='onWindowMessage' and self:guardChatKey(...)then return end
-    if name=='onWindowMessage' and self.powered~=false and self.preferences.data.main.blockF1F4
+    if name=='onWindowMessage' and self.powered~=false and self.preferences.data.main.blockF7
         and self.modules.movement and self.modules.movement.enabled and self:featureAllowed('movement') then
         local msg,key=...
         if key==0x76 and (msg==0x100 or msg==0x101 or msg==0x104 or msg==0x105) then

@@ -119,6 +119,18 @@ class AegisResponsesTests(unittest.TestCase):
         self.context(sent_at=11)
         self.assertEqual(self.message('Такого игрока нет в базе данных'), [])
 
+    def test_auto_unban_routes_requester_without_sending_twice(self):
+        self.lua.execute("""
+            integration.sendUnban=function(command,admin)
+                assert(command=='/unban Miron_SoIoviev' and admin=='Violetta_Berry')
+                table.insert(sent,command)
+                return true
+            end
+            local req=parseRequest('Violetta_Berry',91,'/unban Miron_SoIoviev')
+            assert(sendCommand(req.command_text,'auto-confirm',req))
+            assert(#sent==1 and not state.awaiting_database_lookup_context)
+        """)
+
     def test_send_starts_response_window_and_failure_does_not_arm(self):
         self.lua.execute("sampSendChat=function()return false end")
         ctx = self.context(created_at=0, sent_at=0)
