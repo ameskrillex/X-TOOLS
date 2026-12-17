@@ -2146,6 +2146,7 @@ typedef struct {
  float sx,sy,sz,mx,my,mz,seconds,phase,moonSize,interval;
  int quality,flags,enabled;
 } XTSkyFrame;
+int __stdcall GetModuleHandleExA(unsigned long flags, const char *address, void **module);
 int __cdecl bs_abi(void);
 int __cdecl bs_init(void*,const char*);
 int __cdecl bs_install(void);
@@ -2165,12 +2166,24 @@ function M.new(device,path)
     local library=libraries[path]
     if not library then library=ffi.load(path..'/xt_sky.dll');libraries[path]=library end
     assert(library.bs_abi()==ffi.sizeof('XTSkyFrame'),'BeautifulSky native ABI mismatch')
-    assert(library.bs_init(ffi.cast('void*',device),path)==1,'BeautifulSky DirectX initialization failed: '..library.bs_error())
+    -- FROM_ADDRESS | PIN. Game call sites must never jump into unmapped
+    -- code even if MoonLoader destroys this Lua state without running stop().
+    local module=ffi.new('void*[1]')
+    assert(ffi.C.GetModuleHandleExA(5,ffi.cast('const char*',library.bs_install),module)~=0,
+        'BeautifulSky: cannot keep native code loaded')
+    local frame=ffi.new('XTSkyFrame[1]')
+    local function closeNative() library.bs_close() end
+    local guard=ffi.gc(ffi.new('uint8_t[1]'),closeNative)
+    if library.bs_init(ffi.cast('void*',device),path)~=1 then
+        local code=library.bs_error()
+        ffi.gc(guard,nil);closeNative()
+        error('BeautifulSky DirectX initialization failed: '..code)
+    end
     if library.bs_install()~=1 then
-        local details=ffi.string(library.bs_diagnostic());library.bs_close()
+        local details=ffi.string(library.bs_diagnostic());ffi.gc(guard,nil);closeNative()
         error('BeautifulSky: main sky hook is occupied or game layout is unsupported; '..details)
     end
-    local self={library=library,frame=ffi.new('XTSkyFrame[1]'),closed=false}
+    local self={library=library,frame=frame,closed=false,guard=guard}
     if library.bs_mode()~=3 then self.notice=ffi.string(library.bs_diagnostic())end
     function self:update(s,config,seconds,phase,enabled)
         if self.closed then return end
@@ -2188,7 +2201,12 @@ function M.new(device,path)
     function self:error()return self.library.bs_error()end
     function self:lost()if not self.closed then self.library.bs_lost()end end
     function self:reset()if not self.closed then assert(self.library.bs_reset()==1,'BeautifulSky device reset failed')end end
-    function self:close()if not self.closed then self.library.bs_close();self.closed=true end end
+    function self:close()
+        if self.closed then return end
+        closeNative()
+        ffi.gc(self.guard,nil)
+        self.closed=true
+    end
     return self
 end
 return M
@@ -10168,11 +10186,11 @@ function integration.onWindowMessage(msg, value)
 end
 
 local function release_request_overlay_fonts()
-	if request_overlay_main_font and renderReleaseFont then
+	if request_overlay_main_font and request_overlay_main_font~=0 and renderReleaseFont then
 		pcall(renderReleaseFont, request_overlay_main_font)
 	end
 
-	if request_overlay_sub_font and renderReleaseFont then
+	if request_overlay_sub_font and request_overlay_sub_font~=0 and renderReleaseFont then
 		pcall(renderReleaseFont, request_overlay_sub_font)
 	end
 
@@ -10206,7 +10224,10 @@ local function ensure_request_overlay_fonts(main_size, sub_size)
 
 	request_overlay_main_font = renderCreateFont("Arial", main_size, 5)
 	request_overlay_sub_font = renderCreateFont("Tahoma", sub_size, 5)
-	request_overlay_font_screen_w = screen_w
+    if not request_overlay_main_font or request_overlay_main_font==0 or not request_overlay_sub_font or request_overlay_sub_font==0 then
+        error('Unable to create request overlay fonts')
+    end
+    request_overlay_font_screen_w = screen_w
 	request_overlay_font_screen_h = screen_h
 	request_overlay_main_size = main_size
 	request_overlay_sub_size = sub_size
@@ -10278,9 +10299,20 @@ local function draw_pending_request_overlay()
 end
 
 local request_overlay_fault,request_overlay_drawing=nil,false
-local function safe_draw_pending_request_overlay()
+local overlayDeviceLost=false
+function integration.onD3DDeviceLost()
+    overlayDeviceLost=true
+    release_request_overlay_fonts()
+end
+function integration.onD3DDeviceReset()
+    overlayDeviceLost=false
+end
+
+-- Keep native font work in the render callback, never in the request coroutine.
+function integration.onD3DPresent()
     if SETTINGS.show_request_overlay~=true then request_overlay_fault=nil;return end
-    if request_overlay_fault or request_overlay_drawing then return end
+    if overlayDeviceLost or request_overlay_fault or request_overlay_drawing
+        or not state.pending_request or state.window_inactive or not SETTINGS.enabled then return end
     request_overlay_drawing=true
     local ok,err=pcall(draw_pending_request_overlay)
     request_overlay_drawing=false
@@ -13449,15 +13481,13 @@ function integration.start()
 	while true do
 		wait(0)
 		process_pending()
-		safe_draw_pending_request_overlay()
 	end
 end
 
 function integration.stop()
     clear_afk_sensitive_contexts()
-	do
-		release_request_overlay_fonts()
-	end
+    release_request_overlay_fonts()
+    request_overlay_fault=nil
 end
 
 function sampev.onServerMessage(color, text)
@@ -52415,7 +52445,16 @@ function decrypt(encryptedCounter)
 	return encryptedCounter
 end
 
+function integrationRuntime:releaseSkyFirst()
+    local sky=self.modules and self.modules.beautifulsky
+    if sky and sky.bridge and sky.bridge.stop then
+        local ok,err=pcall(sky.bridge.stop)
+        if not ok then print('[BeautifulSky] shutdown: '..tostring(err)) end
+    end
+end
+
 function onExitScript(quittingGame)
+    integrationRuntime:releaseSkyFirst()
 	if quittingGame == false then
 
 		if wallhackEnabled == true then
@@ -52426,6 +52465,7 @@ end
 
 function onScriptTerminate(terminatedScript, quittingGame)
     if terminatedScript~=thisScript() then return end
+    integrationRuntime:releaseSkyFirst()
     if lifetime then
         local ok,saved=pcall(lifetime.save,lifetime)
         if not ok or not saved then print('[X-T] Could not checkpoint administrator statistics') end

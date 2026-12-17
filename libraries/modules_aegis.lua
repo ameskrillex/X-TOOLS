@@ -568,11 +568,11 @@ function integration.onWindowMessage(msg, value)
 end
 
 local function release_request_overlay_fonts()
-	if request_overlay_main_font and renderReleaseFont then
+	if request_overlay_main_font and request_overlay_main_font~=0 and renderReleaseFont then
 		pcall(renderReleaseFont, request_overlay_main_font)
 	end
 
-	if request_overlay_sub_font and renderReleaseFont then
+	if request_overlay_sub_font and request_overlay_sub_font~=0 and renderReleaseFont then
 		pcall(renderReleaseFont, request_overlay_sub_font)
 	end
 
@@ -606,7 +606,10 @@ local function ensure_request_overlay_fonts(main_size, sub_size)
 
 	request_overlay_main_font = renderCreateFont("Arial", main_size, 5)
 	request_overlay_sub_font = renderCreateFont("Tahoma", sub_size, 5)
-	request_overlay_font_screen_w = screen_w
+    if not request_overlay_main_font or request_overlay_main_font==0 or not request_overlay_sub_font or request_overlay_sub_font==0 then
+        error('Unable to create request overlay fonts')
+    end
+    request_overlay_font_screen_w = screen_w
 	request_overlay_font_screen_h = screen_h
 	request_overlay_main_size = main_size
 	request_overlay_sub_size = sub_size
@@ -678,9 +681,20 @@ local function draw_pending_request_overlay()
 end
 
 local request_overlay_fault,request_overlay_drawing=nil,false
-local function safe_draw_pending_request_overlay()
+local overlayDeviceLost=false
+function integration.onD3DDeviceLost()
+    overlayDeviceLost=true
+    release_request_overlay_fonts()
+end
+function integration.onD3DDeviceReset()
+    overlayDeviceLost=false
+end
+
+-- Keep native font work in the render callback, never in the request coroutine.
+function integration.onD3DPresent()
     if SETTINGS.show_request_overlay~=true then request_overlay_fault=nil;return end
-    if request_overlay_fault or request_overlay_drawing then return end
+    if overlayDeviceLost or request_overlay_fault or request_overlay_drawing
+        or not state.pending_request or state.window_inactive or not SETTINGS.enabled then return end
     request_overlay_drawing=true
     local ok,err=pcall(draw_pending_request_overlay)
     request_overlay_drawing=false
@@ -3848,15 +3862,13 @@ function integration.start()
 	while true do
 		wait(0)
 		process_pending()
-		safe_draw_pending_request_overlay()
 	end
 end
 
 function integration.stop()
     clear_afk_sensitive_contexts()
-	do
-		release_request_overlay_fonts()
-	end
+    release_request_overlay_fonts()
+    request_overlay_fault=nil
 end
 
 function sampev.onServerMessage(color, text)
