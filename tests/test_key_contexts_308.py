@@ -9,6 +9,32 @@ def module(name):
     marker='    sources["'+name+'"] = function()\n';a=CODE.index(marker)+len(marker)
     return CODE[a:CODE.index('\n    end\n    sources[',a)]
 class Contexts(unittest.TestCase):
+    def test_relogin_preserves_custom_and_unbound_keys(self):
+        lua=LuaRuntime()
+        lua.globals().K=lua.execute(module('keybinds.lua'))
+        lua.execute("""
+            local disk={matrix_jump={key=0},back_flip={key=0},clickwarp={key=0}}
+            local writes=0
+            local storage={path=function()return 'test' end,loadIni=function()return disk end,
+                saveIni=function(_,data)disk=data;writes=writes+1;return true end}
+            local function login()
+                local k=K.new({},storage)
+                k:register('report_assist','report',{key=81,second=69})
+                k:register('matrix_jump','jump',{key=32,shift=true})
+                k:register('back_flip','flip',{key=32,second=67})
+                k:register('clickwarp','warp',{key=4})
+                return k
+            end
+            local k=login()
+            assert(writes==0 and k.data.report_assist.key==81 and k.data.report_assist.second==69)
+            assert(k:commit('report_assist',{key=74,alt=true},false))
+            local d=login().data
+            assert(writes==1 and d.report_assist.key==74 and d.report_assist.alt)
+            assert(d.matrix_jump.key==0 and d.back_flip.key==0 and d.clickwarp.key==0)
+            disk={}
+            d=login().data
+            assert(d.matrix_jump.shift and d.matrix_jump.key==32 and d.back_flip.second==67 and d.clickwarp.key==4)
+        """)
     def test_mode_matrix(self):
         l=LuaRuntime();l.globals().K=l.execute(module('keybinds.lua'))
         l.execute("""

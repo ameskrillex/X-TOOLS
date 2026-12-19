@@ -55,20 +55,8 @@ end
 
 function Keys:register(id,label,defaults,changed,active)
     if self.items[id] then return self.items[id] end
-    local originals={matrix_jump={key=32,shift=true},back_flip={key=32,second=67},
-        clickwarp={key=4},observer_chat={key=116}}
-    defaults=originals[id] or defaults
+    -- An explicit key=0 is an unbound action, even in older profiles.
     local data=binding(self.data[id] or defaults)
-    if originals[id] and data.originalVersion<1 then
-        if data.key==0 then data=binding(defaults) end
-        data.originalVersion=1
-        self.data[id]=data
-        self.storage:saveIni(self.data,self.path)
-    end
-    if id=='report_assist' and data.key==74 and data.alt and not data.ctrl and not data.shift and data.second==0 and data.third==0 then
-        data=binding(defaults)
-        self.data[id]=data;self.storage:saveIni(self.data,self.path)
-    end
     self.data[id]=data
     local item={id=id,label=label,changed=changed,active=active,defaults=defaults}
     self.items[id]=item;self.order[#self.order+1]=item
