@@ -74,10 +74,6 @@ local function speedKeys(allowed)
     end
     cfg.main.mode=mode
 end
-local saved=integration.keys.data.airbreak
-if saved and saved.key==188 and not saved.ctrl and not saved.alt and not saved.shift and saved.second==0 then
-    saved.key=50;saved.ctrl=true;integration.storage:saveIni(integration.keys.data,integration.keys.path)
-end
 local function usable()
     return sampGetGamestate()==3 and doesCharExist(PLAYER_PED) and not isCharDead(PLAYER_PED) and not integration.observation()
 end
