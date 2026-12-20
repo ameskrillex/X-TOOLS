@@ -1222,6 +1222,7 @@ local function remove_outgoing_batch_items(batch_id)
 end
 
 local function queue_pre_punish_bundle(request, punishment_command, source)
+    local first=#state.outgoing_queue+1
 	if not integration.commandAllowed(punishment_command) then return end
 	state.next_outgoing_batch_id = (tonumber(state.next_outgoing_batch_id) or 0) + 1
 	local batch_id = state.next_outgoing_batch_id
@@ -1265,7 +1266,13 @@ local function queue_pre_punish_bundle(request, punishment_command, source)
 		build_online_offline_switch_context(request, punishment_command, batch_id),
 		get_stackable_term_context(request, punishment_command, batch_id),
         nil, source=='auto-confirm' and request.admin_name or nil
-	)
+    )
+    -- Recheck the original owner before each delayed notice and the ban itself.
+    if request.target_id and (request.kind=='/ban' or request.kind=='/sban') then
+        for i=first,#state.outgoing_queue do
+            state.outgoing_queue[i].banTarget={id=request.target_id,name=request.target_name}
+        end
+    end
 end
 
 local function send_outgoing_command_internal(command_text, source, response_context, switch_context, stack_term_context, ban_requester)
@@ -1332,6 +1339,16 @@ local function process_outgoing_queue()
 		return
 	end
 
+    local target=first_item.banTarget
+    if target and (not target.name or not sampIsPlayerConnected(target.id)
+        or lower(sampGetPlayerNickname(target.id) or '')~=lower(target.name)) then
+        remove_outgoing_batch_items(first_item.batch_id)
+        for _,key in ipairs({'awaiting_punishment_guard_context','awaiting_online_offline_switch_context'}) do
+            if state[key] and state[key].batch_id==first_item.batch_id then state[key]=nil end
+        end
+        message('Бан отменён: игрок вышел или ID сменил владельца.',true)
+        return
+    end
     if first_item and first_item.chain_request then
         local request=first_item.chain_request
         if request.target_id and (not sampIsPlayerConnected(request.target_id)
@@ -2687,6 +2704,8 @@ end
 
 local function build_local_online_switch_result(request, command_text)
     if request and request.force_offline then return nil end
+    -- Keep nickname bans in the account preflight even when the player is online.
+    if request and not request.target_id and (request.kind=='/offban' or request.kind=='/sban') then return nil end
 	if SETTINGS.auto_switch_online_offline ~= true or request == nil then
 		return nil
 	end
