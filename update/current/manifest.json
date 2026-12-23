@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "product": "CasualTool",
-  "version": "3.5.376",
-  "packagePath": "versions/3.5.376/",
+  "version": "3.5.377",
+  "packagePath": "versions/3.5.377/",
   "script": {
     "file": "X-TOOL.lua",
-    "bytes": 3511404,
-    "sha256": "383ede898a83fb003c70bfa0b91c405c6547649907da0cecc18affd222055777"
+    "bytes": 3518732,
+    "sha256": "5a49d4d2a3aad1264e6dca4868df364fe49b603ba9c35921193f01cebdf75e06"
   },
   "assets": {
-    "id": "ec87fe07bd548832192317c0952849f3b65b9922dc367e005f95aa50a867b352",
+    "id": "c41fea67dc90f56b27b9429eae471cb29995148836a0b9dc6fe75aa0dedacbd7",
     "file": "assets.pack",
-    "bytes": 92065660,
-    "sha256": "c72785a5e863d7dd486404938338ea92980717c3495ed15304c39b7041336128",
+    "bytes": 97637049,
+    "sha256": "8121c91894c9d0cc7670dce8ebedd56a756f54cc492ed8107fdabb38a035f028",
     "files": [
       {
         "path": "art/adminzone-button.png",
@@ -2665,6 +2665,36 @@
         "offset": 92017952,
         "bytes": 47708,
         "sha256": "3429ba9c4ff55e0f5dfdb6d1b127b759e9b141466650d8bad3ffa6c72c4e08db"
+      },
+      {
+        "path": "art/setup-tulsik-aurora.png",
+        "offset": 92065660,
+        "bytes": 1110446,
+        "sha256": "236890aaef8bf08b9b1ba6850a226ddfeb9c6191b268e8f9c64194d3ee0837b5"
+      },
+      {
+        "path": "art/setup-tulsik-classic.png",
+        "offset": 93176106,
+        "bytes": 1055339,
+        "sha256": "28a3081cc34aefd3fb44fe9634f35f2cd2cb6dd1225d0a27aadd2e33275e476c"
+      },
+      {
+        "path": "art/setup-tulsik-cosmos.png",
+        "offset": 94231445,
+        "bytes": 1153197,
+        "sha256": "e15b7eabe5530ab34468d49fa785370f27e5e18ee20e505acaf3cd97ec6bf45e"
+      },
+      {
+        "path": "art/setup-tulsik-jade.png",
+        "offset": 95384642,
+        "bytes": 1107656,
+        "sha256": "4d183cb31ccdde55f2aab5c10cdc1fa21d034cff516838d4ad6553c0156eda40"
+      },
+      {
+        "path": "art/setup-tulsik-ruby.png",
+        "offset": 96492298,
+        "bytes": 1144751,
+        "sha256": "0d4bb63bad09e59d7b13c969c8c7cc9b3a45bf36f18319cdf722f7d635963775"
       }
     ]
   }
