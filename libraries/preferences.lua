@@ -67,7 +67,7 @@ function Preferences:validate()
     for _,key in ipairs({'blockF1','blockF4','blockF5','blockF7'}) do p[key]=boolean(p[key],legacyBlock) end
     p.blockF1F4=nil
     for _,name in ipairs({'killidsKiller','killidsVictim'}) do p[name]=boolean(p[name],true) end
-    if p.medkitMode~='ghetto' and p.medkitMode~='families' then p.medkitMode='none' end
+    p.medkitMode='none'
     return p
 end
 

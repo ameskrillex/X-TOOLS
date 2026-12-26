@@ -16,7 +16,7 @@ local names={beautifulsky='Красивое небо · BeautifulSky',nakaz='Б�
     gang='Банды',joinquit='Входы и выходы',killids='ID в списке убийств',
     online='Чистый онлайн',hospital='Перемещение игроков',menu='Наблюдение',road='Перемещение на дорогу',tempfamily='Временная семья',lego='LEGO',autostart='Команды при старте',autoreply='Автоответ',movement='Движение и трюки',
     environment='Местные время и погода',queue='Очередь из файла',lookup='Проверка игрока',
-    capture='Капты',bullet='Траектории выстрелов',stopsbiv='Контроль аптечек'}
+    capture='Капты',bullet='Траектории выстрелов'}
 
 -- Release factories are compiled as part of CasualAT.lua. Never fall back to
 -- files from an older installation when a release entry is missing.
@@ -154,7 +154,15 @@ function Runtime:setPowered(value)
     if _G.show_main_window then _G.show_main_window.v=true end
     self:syncGui()
 end
+function Runtime:isBlueServer()
+    if self.api.sampGetGamestate()~=3 then return false end
+    local ok,address,port=pcall(self.api.sampGetCurrentServerAddress)
+    local server=ok and self:service('server_policy.lua').resolve(address,port)
+    return server and server.name=='Blue' or false
+end
+
 function Runtime:featureAllowed(id)
+    if id=='nakaz' and not self:isBlueServer() then return false end
     local policy=self:service('permissions.lua')
     if self.access:displayLevel()=='S1' then
         if not policy.s1Modules[id] then return false end
@@ -164,7 +172,7 @@ function Runtime:featureAllowed(id)
     if id=='capture' or id=='gang' then return p.ghetto end
     if id=='familia' or id=='family_registry' or id=='family_mask_warning' or id=='family_weapon_warning' then return p.families end
     if id=='killids' then return p.killidsKiller or p.killidsVictim end
-    if id=='stopsbiv' then return p.medkitMode=='ghetto' and p.ghetto or p.medkitMode=='families' and p.families end
+    if id=='stopsbiv' then return false end
     return true
 end
 function Runtime:setFeature(key,value)
@@ -175,7 +183,7 @@ function Runtime:setFeature(key,value)
     end
     if not value and (key=='ghetto' or key=='families') then
         if p.medkitMode==key then p.medkitMode='none' end
-        for _,id in ipairs(key=='ghetto' and {'capture','gang','stopsbiv'} or {'familia','family_registry','family_mask_warning','family_weapon_warning','stopsbiv'}) do
+        for _,id in ipairs(key=='ghetto' and {'capture','gang'} or {'familia','family_registry','family_mask_warning','family_weapon_warning'}) do
             self.offban:cancel(id)
             local m=self.modules[id];if m and m.bridge then self:call(m,m.bridge.onDisconnect) end
         end
@@ -1084,6 +1092,7 @@ function Runtime:register(m, name, fn)
     assert(not self.commands[name], 'Duplicate command /' .. name)
     local callback = function(...)
         if not self:commandAllowed('/'..name) then return false end
+        if m.id=='nakaz' and not self:isBlueServer() then self:message('/nakaz доступна только на сервере Blue.');return false end
         if name~='reconn' and not self:featureAllowed(m.id) then self:message('Раздел выключен или недоступен на вашем уровне администратора.');return false end
         return self:call(m, fn, ...)
     end
@@ -1110,7 +1119,7 @@ end
 function Runtime:invoke(name, args)
     local command = self.commands[name]
     if command and command.owner.enabled then return command.callback(args or '') end
-    self:message('/' .. name .. ': функция не загружена. Состояние: /atmodules; справка: /athelp.')
+    self:message('/' .. name .. ': функция не загружена. Состояние: /xtmodules; справка: /xthelp.')
 end
 
 -- Kept as a compatibility entry point; routine command tracing is disabled.
@@ -1581,10 +1590,12 @@ function Runtime:start()
     self:load('lookup', 'lookup.lua')
     self:load('capture', 'capture.lua')
     self:load('bullet', 'bullet.lua')
-    self:load('stopsbiv', 'stopsbiv.lua')
+    self:register(self:component('integration'), 'xtmodules', function() self:status() end)
     self:register(self:component('integration'), 'atmodules', function() self:status() end)
+    self:register(self:component('integration'), 'xtinput', function() self:traceInput() end)
     self:register(self:component('integration'), 'atinput', function() self:traceInput() end)
     self:register(self:component('integration'), 'xtfps', function(args) self:performanceCommand(args) end)
+    self:register(self:component('integration'), 'xthelp', function() self:openHelp('start') end)
     self:register(self:component('integration'), 'athelp', function() self:openHelp('start') end)
     self:register(self:component('integration'), 'casualupdate', function() self:checkUpdates(true) end)
     self:register(self:component('integration'), 'update', function() self.updateCommandPending=true end)
@@ -1623,7 +1634,7 @@ function Runtime:status()
             self:message((names[m.id] or m.id) .. ': ' .. (m.enabled and 'загружено' or 'не загружено; подробности в moonloader.log'))
         end
     end
-    self:message('Галочки включения функций — в настройках. Команды и помощь: /athelp.')
+    self:message('Галочки включения функций — в настройках. Команды и помощь: /xthelp.')
 end
 
 function Runtime:openHelp(category)
@@ -1806,7 +1817,7 @@ function Runtime:syncAccessClients()
     end
     self.offban:reset()
     self.accessSerial,self.accessIdentity=serial,self.access.identity
-    local pendingOwners={rvanka_warning=true,weapon_skills=true,core=true,familia=true,lookup=true,nakaz=true,aegis=true,queue=true,hospital=true,road=true,movement=true,autostart=true,autoreply=true,lego=true,tempfamily=true,menu=true,stopsbiv=true,invisible=true,clickwarp=true,reminders=true,rephelp=true,correction=true}
+    local pendingOwners={rvanka_warning=true,weapon_skills=true,core=true,familia=true,lookup=true,nakaz=true,aegis=true,queue=true,hospital=true,road=true,movement=true,autostart=true,autoreply=true,lego=true,tempfamily=true,menu=true,invisible=true,clickwarp=true,reminders=true,rephelp=true,correction=true}
     for _,m in ipairs(self.order) do
         if m.bridge and (identityChanged or pendingOwners[m.id]) then
             self:call(m,m.bridge.onAccessChanged or m.bridge.onDisconnect)
@@ -1816,7 +1827,7 @@ end
 
 function Runtime:openSettings(category)
     if category=='aegis' or category=='adm' then self:open(category);self.moduleMode='settings';return end
-    local mapped={menu={'menu'},online={'core',1},environment={'core',1},gang={'capture'},stopsbiv={self.preferences.data.main.medkitMode=='families' and 'familia' or 'capture'},keys={'core',2},utilities={'core',3},chat={'core',4}}
+    local mapped={menu={'menu'},online={'core',1},environment={'core',1},gang={'capture'},keys={'core',2},utilities={'core',3},chat={'core',4}}
     local item=mapped[category]
     self:open(item and item[1] or category)
     self.moduleMode='settings';if item and item[2] then self.coreSettingsTab=item[2] end
@@ -1957,7 +1968,6 @@ function Runtime:shutdown()
     self.updates:stop()
     if self.avatar then self.avatar:shutdown() end
     self:service('art.lua').shutdownAll()
-    if self.aboutArt and self.aboutArt.texture then pcall(self.imgui.ReleaseTexture,self.aboutArt.texture);self.aboutArt=nil end
     for _, m in ipairs(self.order) do if m.id ~= 'core' then self:stop(m) end end
     for font in pairs(self.nativeFonts.entries) do pcall(function() self.nativeFonts:release(font) end) end
     if self.modules.core then self.modules.core.gui.Process=false; self.modules.core.gui.ShowCursor=false end

@@ -345,10 +345,12 @@ local function diagnostics()
     if ok then print('[X-Tools / Zone trace] '..value)end
 end
 integration.update=function()watch();build();updateNative();diagnostics()end
-sampRegisterChatCommand('atwall',function()
+local function traceWallCommand()
     startTrace()
     integration.message('Диагностика границы включена на 15 секунд. Включите нужный вид границы и поверните камеру. Состояние запишется в moonloader.log.')
-end)
+end
+sampRegisterChatCommand('xtwall',traceWallCommand)
+sampRegisterChatCommand('atwall',traceWallCommand)
 integration.onD3DDeviceLost=function()
     lost=true
     if native then native:lost()end

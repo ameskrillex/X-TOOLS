@@ -82,6 +82,48 @@ class GhettoPanel(unittest.TestCase):
    enabled=false;events.onPlayerChatBubble(5,-1721303041,20,2000,'+30 HP')
    tick=7000;events.onPlayerSync(5,{animationId=0});medkit.step();assert(#sent==0)
   ''')
+ def test_medkit_private_log(self):
+  self.lua.globals().medkit=self.lua.execute(module('modules/stopsbiv.lua')+'\nreturn {step=step}')
+  self.lua.execute("""
+   local store=integration.storage
+   local log=''
+   function store:path(kind,name)assert(kind=='logs');return name end
+   function store:open()return nil end
+   function store:append(path,text)assert(path=='medkits.log');log=log..text;return true end
+   local function hp() events.onPlayerChatBubble(5,-1721303041,20,2000,'+30 HP') end
+   hp()
+   tick=100;events.onApplyPlayerAnimation(5,'PED','GUM_EAT')
+   for i=1,100 do events.onPlayerSync(5,{animationId=1157}) end
+   tick=1100;events.onPlayerSync(5,{animationId=0})
+   assert(log=='');medkit.step()
+   assert(log:find('Test_Player[5]',1,true) and log:find('+30 HP',1,true))
+   assert(log:find('gum_eat') and log:find('FLAG hp_ms=1100 anim_ms=1000'))
+   assert(select(2,log:gsub('animation=1157',''))==1)
+   hp();events.onPlayerStreamOut(5)
+   hp();events.onPlayerSync(5,{});events.onClearPlayerAnimation(5)
+   events.onPlayerChatBubble(5,1,20,2000,'+10 HP')
+   hp();events.onPlayerSync(5,{animationId=1157})
+   tick=6200;events.onPlayerSync(5,{animationId=0})
+   integration.onDisconnect()
+   assert(log:find('stream out') and log:find('clear before animation') and log:find('color mismatch'))
+   assert(log:find('missing animationId') and log:find('OK hp_ms=5100'))
+   assert(#sent==0)
+  """)
+ def test_medkit_rotation_and_io_failure(self):
+  self.lua.globals().medkit=self.lua.execute(module('modules/stopsbiv.lua')+'\nreturn {step=step}')
+  self.lua.execute("""
+   local store=integration.storage
+   function store:path(kind,name)return name end
+   function store:open()return {seek=function()return 2097152 end,close=function()end} end
+   function store:exists()return false end
+   local rotated=false
+   function store:rename(a,b)rotated=a=='medkits.log' and b=='medkits.previous.log';return true end
+   function store:append()error('write failed')end
+   events.onPlayerChatBubble(5,-1721303041,20,2000,'+30 HP')
+   tick=1200;events.onPlayerSync(5,{animationId=0});medkit.step()
+   assert(rotated)
+   keys.medkit_follow=true;medkit.step();assert(sent[1]=='/sp 5')
+  """)
  def test_top_preview_does_not_change_real_stats(self):
   s=CODE.index('function buildCaptureTopOverlayEntries()');e=CODE.index('\nfunction drawCaptureTopOverlayHud()',s)
   self.lua.execute('STATE={capture={active=false}};DATA={overlayTestActive=false,captureTopOverlayEntries={{kills=99}}}')

@@ -7,8 +7,8 @@ local modules = {
     {'core','Основные инструменты','Управление, игровые функции и общие настройки','tools'},
     {'aegis','Автовыдача','Запросы наказаний и защищённые списки','shield'},
     {'adm','Чекер','Администраторы, лидеры и друзья','checker'},
-    {'capture','Гетто','Капты, Discord, наказания и контроль аптечек','territory'},
-    {'familia','Семьи','Семейные команды и контроль аптечек','family'},
+    {'capture','Гетто','Капты, Discord, наказания','territory'},
+    {'familia','Семьи','Семейные команды','family'},
     {'queue','Очередь из файла','Подготовка и отправка наказаний','filequeue'},
     {'bullet','Траектории выстрелов','Свои и чужие выстрелы','target'},
     {'autoreply','Автоответ','Автоматические ответы на обращения по правилам','reply'},
@@ -26,7 +26,6 @@ Workspace.navigation=navigation
 local pages = {
     {'gameplay','Игровые функции','Передвижение, отображение и игровые возможности','gameplay'},
     {'teleport','Телепорт','Каталог мест и интерьеров','target'},
-    {'about','Об авторе','','users'},
     {'home','Главная','Всё для вашей смены','home'},
     {'core','Инструменты','Телепортация, мероприятия и управление сервером','tools'},
     {'aegis','Наказания','Запросы, проверка и подтверждение','shield'},
@@ -46,7 +45,7 @@ local tools = {
 }
 local helpSections={reminders='reminders',autoreply='autoreply',home='start',core='tools',aegis='punishments',adm='checker',lookup='lookup',
     menu='observation',capture='capture',familia='families',joinquit='events',statistics='start',settings='system',commands='start',modules='start',queue='queue',
-    schedule='schedule',online='online',gang='punishments',bullet='observation',stopsbiv='observation',environment='tools',hospital='tools',road='tools',killids='observation'}
+    schedule='schedule',online='online',gang='punishments',bullet='observation',environment='tools',hospital='tools',road='tools',killids='observation'}
 local function pageById(id)
     if id=='schedule' then return {'schedule','Расписание мероприятий','Ежедневные события по московскому времени','chart'} end
     local module=moduleById(id)
@@ -583,7 +582,7 @@ local function modulePage(rt,id,settingsPage,method)
     local fn=m and m.bridge and m.bridge[method or (settingsPage and 'drawSettings' or 'draw')]
     if m and m.enabled and fn then rt:call(m,fn)
     else
-        rt.imgui.TextWrapped('Этот раздел не загрузился. Проверьте состояние: /atmodules.')
+        rt.imgui.TextWrapped('Этот раздел не загрузился. Проверьте состояние: /xtmodules.')
         if rt.imgui.Button('Как устранить ошибку##module_help') then rt:openHelp('troubleshooting') end
     end
 end
@@ -734,14 +733,6 @@ local function drawModule(rt,callback,spec)
         modulePage(rt,spec[1],mode==2)
         if spec[1]=='capture' or spec[1]=='familia' then
             if spec[1]=='capture' and mode==2 then g.Separator();modulePage(rt,'gang',true) end
-            g.Separator()
-            local key=spec[1]=='capture' and 'ghetto' or 'families'
-            local checked=g.ImBool(rt.preferences.data.main.medkitMode==key)
-            if g.Checkbox('Контроль аптечек: '..(key=='ghetto' and 'банды' or 'семьи'),checked) then
-                rt.preferences.data.main.medkitMode=checked.v and key or 'none';rt.preferences:save()
-                local m=rt.modules.stopsbiv;if m then rt:call(m,m.bridge.onDisconnect) end
-            end
-            if checked.v then modulePage(rt,'stopsbiv',mode==2) end
         end
     else
         g.TextWrapped(spec[3])
@@ -755,7 +746,7 @@ function Workspace.draw(rt,callback)
     if rt.page=='statistics' then rt.page,rt.toolPage,rt.moduleMode='core',4,'functions' end
     if rt.page=='settings' and rt.settingsPage~='system' then
         local coreSection={core=1,keys=2,utilities=3,chat=4,menu=3,online=1,environment=1}
-        if rt.settingsPage=='gang' or rt.settingsPage=='stopsbiv' then rt.settingsPage=rt.preferences.data.main.medkitMode=='families' and 'familia' or 'capture' end
+        if rt.settingsPage=='gang' then rt.settingsPage='capture' end
         if rt.settingsPage=='aegis' or rt.settingsPage=='adm' then rt:openSettings(rt.settingsPage);rt.settingsPage='system' end
         local target=coreSection[rt.settingsPage] and 'core' or rt.settingsPage
         if moduleById(target) then
@@ -833,7 +824,6 @@ function Workspace.draw(rt,callback)
             rt.uiQuickNoticeUntil=now+3
         end},
         {'motion','motion','Анимация фона',function() preferences.motion=preferences.motion==false;rt.preferences:save() end},
-        {'about','users','Об авторе',function()rt:open('about')end},
         {'help','help','Справка',function() rt:openHelp('start') end},
         {'system','settings','Система и обновления',function() rt:open('settings');rt.settingsPage='system' end}
     }
@@ -848,7 +838,7 @@ function Workspace.draw(rt,callback)
         if over then g.SetTooltip(item[3]) end
         if clicked then item[4]() end
     end
-    local navTop=(compact and 260 or 146)*scale
+    local navTop=(compact and (68+#quickActions*32) or 146)*scale
     if not compact and rt.uiQuickNotice and now<(rt.uiQuickNoticeUntil or 0) then
         ui.text(14*scale,128*scale,rt.uiQuickNotice,12,p.accent,side-28*scale)
     end
@@ -953,7 +943,6 @@ function Workspace.draw(rt,callback)
     elseif page[1]=='schedule' then rt:service('schedule_ui.lua').draw(rt)
     elseif page[1]=='settings' then
         rt:drawSystemSettings()
-    elseif page[1]=='about' then rt:service('about_author.lua').draw(rt)
     elseif page[1]=='commands' then rt:drawHelp() end
     rt.drawingWorkspace=false
     g.PopItemWidth();g.EndChild();g.PopStyleColor()
